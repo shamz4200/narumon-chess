@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Narumon Chess</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1f2933, #020617);
+      color: #f9fafb;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      margin: 0.75rem 0 0.25rem;
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      opacity: 0.8;
+      text-align: center;
+      margin-bottom: 0.75rem;
+    }
+
+    #game-container {
+      width: 100vw;
+      max-width: 520px;
+      padding: 0.75rem;
+      box-sizing: border-box;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      border: 3px solid #0f172a;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+      background: #020617;
+    }
+
+    .square {
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      user-select: none;
+      -webkit-user-select: none;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.12s ease, transform 0.05s ease;
+    }
+
+    .square:active {
+      transform: scale(0.97);
+    }
+
+    .light {
+      background: #e5e7eb;
+    }
+
+    .dark {
+      background: #9ca3af;
+    }
+
+    .square[data-color="black"] {
+      color: #020617;
+    }
+
+    .square[data-color="white"] {
+      color: #020617;
+    }
+
+    .square span.piece-symbol {
+      display: block;
+      line-height: 1;
+      text-shadow: 0 0 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .square .label {
+      position: absolute;
+      bottom: 2px;
+      left: 3px;
+      font-size: 0.45rem;
+      opacity: 0.75;
+      background: rgba(15, 23, 42, 0.7);
+      color: #e5e7eb;
+      padding: 1px 3px;
+      border-radius: 3px;
+    }
+
+    .coord-file {
+      position: absolute;
+      bottom: 2px;
+      right: 3px;
+      font-size: 0.45rem;
+      opacity: 0.45;
+    }
+
+    .coord-rank {
+      position: absolute;
+      top: 2px;
+      left: 3px;
+      font-size: 0.45rem;
+      opacity: 0.45;
+    }
+
+    .selected {
+      box-shadow: inset 0 0 0 3px #f97316;
+    }
+
+    .highlight {
+      box-shadow: inset 0 0 0 3px #22c55e;
+    }
+
+    #status {
+      margin-top: 0.6rem;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    #status span.turn-indicator {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .turn-aura {
+      background: #facc15;
+      color: #1e293b;
+    }
+
+    .turn-shadow {
+      background: #22d3ee;
+      color: #0f172a;
+    }
+
+    #controls {
+      margin-top: 0.5rem;
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 0.4rem 0.9rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: #1d4ed8;
+      color: #e5e7eb;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.7);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    button:active {
+      transform: translateY(1px);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.7);
+    }
+
+    button.secondary {
+      background: #0f172a;
+    }
+
+    #legend {
+      margin-top: 0.75rem;
+      font-size: 0.8rem;
+      opacity: 0.9;
+    }
+
+    #legend ul {
+      padding-left: 1rem;
+      margin: 0.2rem 0 0.4rem;
+    }
+
+    #legend li {
+      margin-bottom: 0.15rem;
+    }
+
+    @media (max-width: 400px) {
+      h1 {
+        font-size: 1.1rem;
+      }
+      .square {
+        font-size: 1.4rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Narumon Chess ♟️</h1>
+  <div class="subtitle">Aura Village vs Shadow Village • Tap a piece, then tap a square to move.</div>
+
+  <div id="game-container">
+    <div id="board"></div>
+    <div id="status"></div>
+    <div id="controls">
+      <button id="reset-btn">♻️ Reset Board</button>
+      <button id="flip-btn" class="secondary">🔁 Flip View</button>
+    </div>
+    <div id="legend">
+      <strong>Piece Legend (Aura / Shadow):</strong>
+      <ul>
+        <li>King = 🔱 Hokage Dragon (♔ / ♚)</li>
+        <li>Queen = 🦊 Spirit Fox (♕ / ♛)</li>
+        <li>Rook = 🗿 Stone Golem (♖ / ♜)</li>
+        <li>Bishop = 🌀 Wind Monk (♗ / ♝)</li>
+        <li>Knight = ⚡ Thunder Wolf (♘ / ♞)</li>
+        <li>Pawn = 🍃 Leaf Sprite (♙ / ♟)</li>
+      </ul>
+      <em>Note:</em> Honor-code rules — the game enforces moves, but not check/checkmate yet.
+    </div>
+  </div>
+
+  <script>
+    // --- Data structures ---
+    const PIECE_SYMBOLS = {
+      white: {
+        king: "♔",
+        queen: "♕",
+        rook: "♖",
+        bishop: "♗",
+        knight: "♘",
+        pawn: "♙",
+      },
+      black: {
+        king: "♚",
+        queen: "♛",
+        rook: "♜",
+        bishop: "♝",
+        knight: "♞",
+        pawn: "♟",
+      },
+    };
+
+    const PIECE_LABELS = {
+      king: "Hokage Dragon",
+      queen: "Spirit Fox",
+      rook: "Stone Golem",
+      bishop: "Wind Monk",
+      knight: "Thunder Wolf",
+      pawn: "Leaf Sprite",
+    };
+
+    let boardState = [];
+    let selectedSquare = null; // {x, y}
+    let currentTurn = "white"; // 'white' (Aura) or 'black' (Shadow)
+    let flipped = false;
+
+    const boardEl = document.getElementById("board");
+    const statusEl = document.getElementById("status");
+    const resetBtn = document.getElementById("reset-btn");
+    const flipBtn = document.getElementById("flip-btn");
+
+    // --- Initialize board state ---
+    function initialBoard() {
+      const emptyRow = () => Array(8).fill(null);
+
+      const board = Array(8)
+        .fill(null)
+        .map(emptyRow);
+
+      // Back ranks
+      const backRank = [
+        "rook",
+        "knight",
+        "bishop",
+        "queen",
+        "king",
+        "bishop",
+        "knight",
+        "rook",
+      ];
+
+      // White (Aura Village) at bottom (rank 7 & 6)
+      for (let x = 0; x < 8; x++) {
+        board[7][x] = { color: "white", type: backRank[x] };
+        board[6][x] = { color: "white", type: "pawn" };
+      }
+
+      // Black (Shadow Village) at top (rank 0 & 1)
+      for (let x = 0; x < 8; x++) {
+        board[0][x] = { color: "black", type: backRank[x] };
+        board[1][x] = { color: "black", type: "pawn" };
+      }
+
+      return board;
+    }
+
+    function resetBoard() {
+      boardState = initialBoard();
+      selectedSquare = null;
+      currentTurn = "white";
+      renderBoard();
+      updateStatus();
+    }
+
+    // --- Rendering ---
+    function renderBoard() {
+      boardEl.innerHTML = "";
+      // When flipped, we invert ranks/files visually
+      const ranks = flipped ? [...Array(8).keys()] : [...Array(8).keys()].reverse();
+      const files = flipped ? [...Array(8).keys()].reverse() : [...Array(8).keys()];
+
+      for (let rIndex = 0; rIndex < 8; rIndex++) {
+        for (let fIndex = 0; fIndex < 8; fIndex++) {
+          const y = ranks[rIndex];
+          const x = files[fIndex];
+          const sq = document.createElement("div");
+          sq.classList.add("square");
+
+          const isLight = (x + y) % 2 === 0;
+          sq.classList.add(isLight ? "light" : "dark");
+
+          sq.dataset.x = x;
+          sq.dataset.y = y;
+
+          const piece = boardState[y][x];
+          if (piece) {
+            const sym = PIECE_SYMBOLS[piece.color][piece.type];
+            const span = document.createElement("span");
+            span.classList.add("piece-symbol");
+            span.textContent = sym;
+            sq.appendChild(span);
+
+            const label = document.createElement("div");
+            label.classList.add("label");
+            label.textContent =
+              (piece.color === "white" ? "Aura " : "Shadow ") +
+              PIECE_LABELS[piece.type];
+            sq.appendChild(label);
+
+            sq.dataset.color = piece.color;
+          }
+
+          // Coordinates
+          if (y === (flipped ? 0 : 7)) {
+            const fileLabel = document.createElement("div");
+            fileLabel.classList.add("coord-file");
+            fileLabel.textContent = String.fromCharCode("a".charCodeAt(0) + x);
+            sq.appendChild(fileLabel);
+          }
+          if (x === (flipped ? 7 : 0)) {
+            const rankLabel = document.createElement("div");
+            rankLabel.classList.add("coord-rank");
+            rankLabel.textContent = y + 1;
+            sq.appendChild(rankLabel);
+          }
+
+          // Selection/highlight states
+          if (selectedSquare && selectedSquare.x === x && selectedSquare.y === y) {
+            sq.classList.add("selected");
+          }
+
+          sq.addEventListener("click", onSquareClick);
+          boardEl.appendChild(sq);
+        }
+      }
+    }
+
+    function updateStatus(message) {
+      let turnText =
+        currentTurn === "white" ? "Aura Village (White)" : "Shadow Village (Black)";
+      const spanClass = currentTurn === "white" ? "turn-aura" : "turn-shadow";
+
+      statusEl.innerHTML =
+        `<span class="turn-indicator ${spanClass}">Turn: ${turnText}</span>` +
+        (message ? ` • ${message}` : "");
+    }
+
+    // --- Click handling ---
+    function onSquareClick(e) {
+      const x = parseInt(e.currentTarget.dataset.x, 10);
+      const y = parseInt(e.currentTarget.dataset.y, 10);
+      const piece = boardState[y][x];
+
+      if (!selectedSquare) {
+        // Selecting a piece
+        if (!piece) {
+          updateStatus("Choose one of your Narumon pieces to move.");
+          return;
+        }
+        if (piece.color !== currentTurn) {
+          updateStatus("It's not that clan's turn, shinobi.");
+          return;
+        }
+        selectedSquare = { x, y };
+        renderBoard();
+        updateStatus("Tap a destination square.");
+      } else {
+        // We already have a selection
+        if (selectedSquare.x === x && selectedSquare.y === y) {
+          // Deselect
+          selectedSquare = null;
+          renderBoard();
+          updateStatus();
+          return;
+        }
+
+        const fromX = selectedSquare.x;
+        const fromY = selectedSquare.y;
+        const movingPiece = boardState[fromY][fromX];
+
+        if (!movingPiece) {
+          selectedSquare = null;
+          renderBoard();
+          updateStatus("That piece vanished in the smoke. Re-select.");
+          return;
+        }
+
+        // Try to move
+        if (isLegalMove(boardState, fromX, fromY, x, y, movingPiece)) {
+          // Perform move
+          boardState[y][x] = movingPiece;
+          boardState[fromY][fromX] = null;
+
+          // Pawn promotion to Spirit Fox (queen)
+          if (movingPiece.type === "pawn") {
+            if (
+              (movingPiece.color === "white" && y === 0) ||
+              (movingPiece.color === "black" && y === 7)
+            ) {
+              movingPiece.type = "queen";
+            }
+          }
+
+          selectedSquare = null;
+          currentTurn = currentTurn === "white" ? "black" : "white";
+          renderBoard();
+          updateStatus("Move complete.");
+        } else {
+          updateStatus("That path breaks the Narumon rules. Try another move.");
+        }
+      }
+    }
+
+    // --- Move validation ---
+    function isLegalMove(board, fromX, fromY, toX, toY, piece) {
+      if (fromX === toX && fromY === toY) return false;
+
+      const target = board[toY][toX];
+      if (target && target.color === piece.color) {
+        // Can't capture own piece
+        return false;
+      }
+
+      const dx = toX - fromX;
+      const dy = toY - fromY;
+
+      switch (piece.type) {
+        case "pawn":
+          return isLegalPawnMove(board, fromX, fromY, toX, toY, piece);
+        case "rook":
+          if (dx !== 0 && dy !== 0) return false;
+          return pathClear(board, fromX, fromY, toX, toY);
+        case "bishop":
+          if (Math.abs(dx) !== Math.abs(dy)) return false;
+          return pathClear(board, fromX, fromY, toX, toY);
+        case "queen":
+          if (dx === 0 || dy === 0 || Math.abs(dx) === Math.abs(dy)) {
+            return pathClear(board, fromX, fromY, toX, toY);
+          }
+          return false;
+        case "knight":
+          return (
+            (Math.abs(dx) === 1 && Math.abs(dy) === 2) ||
+            (Math.abs(dx) === 2 && Math.abs(dy) === 1)
+          );
+        case "king":
+          return Math.max(Math.abs(dx), Math.abs(dy)) === 1;
+        default:
+          return false;
+      }
+    }
+
+    function isLegalPawnMove(board, fromX, fromY, toX, toY, piece) {
+      const direction = piece.color === "white" ? -1 : 1;
+      const startRank = piece.color === "white" ? 6 : 1;
+
+      const dx = toX - fromX;
+      const dy = toY - fromY;
+      const target = board[toY][toX];
+
+      // Forward move
+      if (dx === 0) {
+        // One step
+        if (dy === direction && !target) {
+          return true;
+        }
+        // Two steps from starting rank
+        if (
+          fromY === startRank &&
+          dy === 2 * direction &&
+          !target &&
+          !board[fromY + direction][fromX]
+        ) {
+          return true;
+        }
+        return false;
+      }
+
+      // Diagonal capture
+      if (Math.abs(dx) === 1 && dy === direction) {
+        if (target && target.color !== piece.color) {
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    function pathClear(board, fromX, fromY, toX, toY) {
+      const dx = Math.sign(toX - fromX);
+      const dy = Math.sign(toY - fromY);
+
+      let x = fromX + dx;
+      let y = fromY + dy;
+
+      while (x !== toX || y !== toY) {
+        if (board[y][x]) return false;
+        x += dx;
+        y += dy;
+      }
+      return true;
+    }
+
+    // --- Controls ---
+    resetBtn.addEventListener("click", () => {
+      resetBoard();
+    });
+
+    flipBtn.addEventListener("click", () => {
+      flipped = !flipped;
+      renderBoard();
+    });
+
+    // --- Start game ---
+    resetBoard();
+  </script>
+</body>
+</html>
